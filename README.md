@@ -1,0 +1,2 @@
+# quadratic_tangent_maker
+二次関数と接線のグラフ描画
