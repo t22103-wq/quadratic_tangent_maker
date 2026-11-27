@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>二次関数と接線メーカー</title>
+
+    <!-- 外部ライブラリ：Tailwind CSS / Chart.js -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* 方眼紙風の背景 */
+        .bg-grid {
+            background-color: #f8fafc;
+            background-image:
+                linear-gradient(#e2e8f0 1px, transparent 1px),
+                linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* スライダーのデザイン */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 5px;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+
+        input[type="range"]::-moz-range-track {
+            height: 5px;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            margin-top: -7.5px;
+            border-radius: 50%;
+            background: #2563eb;
+            border: 2px solid white;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #2563eb;
+            border: 2px solid white;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+        }
+
+        input[type="range"]:focus-visible {
+            outline: 2px solid #93c5fd;
+            outline-offset: 5px;
+            border-radius: 999px;
+        }
+
+        .value-number {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4 font-sans text-slate-800">
+
+    <main class="bg-white rounded-2xl shadow-xl w-full max-w-6xl overflow-hidden border border-slate-200">
+
+        <!-- ヘッダー -->
+        <header class="bg-blue-600 text-white p-5 sm:p-6 text-center">
+            <h1 class="text-2xl sm:text-3xl font-bold mb-2">二次関数と接線メーカー</h1>
+            <p class="text-blue-100 text-sm sm:text-base">
+                放物線上の点を動かして、接線の傾きと方程式を観察しよう
+            </p>
+            <div class="mt-3 inline-block rounded-lg bg-blue-700 px-4 py-2 font-mono text-lg">
+                y = ax² + b
+            </div>
+        </header>
+
+        <div class="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+            <!-- 左側：操作パネル -->
+            <section class="lg:col-span-2 flex flex-col gap-4">
+
+                <!-- a -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-3">
+                        <label for="inputA" class="font-semibold text-slate-700 flex items-center gap-2">
+                            <span class="bg-blue-100 text-blue-700 w-8 h-8 flex items-center justify-center rounded-full font-bold">a</span>
+                            放物線の開き具合・向き
+                        </label>
+                        <span id="displayA" class="text-xl font-bold text-blue-600 value-number">1.0</span>
+                    </div>
+                    <input type="range" id="inputA" min="-5" max="5" step="0.1" value="1">
+                    <div class="flex justify-between text-xs text-slate-400 mt-2">
+                        <span>-5（下向き）</span><span>0</span><span>5（上向き）</span>
+                    </div>
+                </div>
+
+                <!-- b -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-3">
+                        <label for="inputB" class="font-semibold text-slate-700 flex items-center gap-2">
+                            <span class="bg-emerald-100 text-emerald-700 w-8 h-8 flex items-center justify-center rounded-full font-bold">b</span>
+                            上下の移動（y切片）
+                        </label>
+                        <span id="displayB" class="text-xl font-bold text-emerald-600 value-number">0</span>
+                    </div>
+                    <input type="range" id="inputB" min="-10" max="10" step="1" value="0">
+                    <div class="flex justify-between text-xs text-slate-400 mt-2">
+                        <span>-10</span><span>0</span><span>10</span>
+                    </div>
+                </div>
+
+                <!-- t -->
+                <div class="bg-green-50 p-4 rounded-xl border border-green-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-3">
+                        <label for="inputT" class="font-semibold text-slate-700 flex items-center gap-2">
+                            <span class="bg-green-100 text-green-700 w-8 h-8 flex items-center justify-center rounded-full font-bold">t</span>
+                            接点のx座標
+                        </label>
+                        <span id="displayT" class="text-xl font-bold text-green-700 value-number">2.0</span>
+                    </div>
+                    <input type="range" id="inputT" min="-5" max="5" step="0.1" value="2">
+                    <div class="flex justify-between text-xs text-slate-400 mt-2">
+                        <span>-5</span><span>0</span><span>5</span>
+                    </div>
+                    <p class="text-xs text-green-800 mt-3">
+                        スライダーを動かすと、放物線上の接点と接線が移動します。
+                    </p>
+                </div>
+
+                <!-- 現在の二次関数 -->
+                <div class="text-center p-4 bg-blue-50 rounded-xl border border-blue-200">
+                    <p class="text-sm text-blue-700 mb-1 font-semibold">現在の二次関数</p>
+                    <p id="equationDisplay" class="text-xl sm:text-2xl font-mono font-bold text-slate-800 break-words">
+                        y = x²
+                    </p>
+                </div>
+
+                <!-- 接線情報 -->
+                <div class="p-4 bg-orange-50 rounded-xl border border-orange-200 space-y-3">
+                    <p class="text-sm text-orange-800 font-bold">接線の情報</p>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white/80 rounded-lg p-3">
+                            <p class="text-xs text-slate-500 mb-1">接点の座標</p>
+                            <p id="contactDisplay" class="text-lg font-bold text-green-700 value-number">(2.0, 4.0)</p>
+                        </div>
+                        <div class="bg-white/80 rounded-lg p-3">
+                            <p class="text-xs text-slate-500 mb-1">接線の傾き</p>
+                            <p id="slopeDisplay" class="text-lg font-bold text-orange-700 value-number">4.0</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/80 rounded-lg p-3">
+                        <p class="text-xs text-slate-500 mb-1">接線の方程式</p>
+                        <p id="tangentEquationDisplay" class="text-xl font-mono font-bold text-orange-700 break-words">
+                            y = 4x - 4
+                        </p>
+                    </div>
+                    <p class="text-xs text-orange-900">
+                        接線の傾き：m = 2at
+                    </p>
+                </div>
+
+                <button id="resetBtn"
+                    class="w-full py-3 bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-700 font-semibold rounded-xl transition duration-200 shadow-sm">
+                    リセット（a = 1、b = 0、t = 2）
+                </button>
+            </section>
+
+            <!-- 右側：グラフ -->
+            <section class="lg:col-span-3 flex flex-col min-w-0">
+                <div class="flex flex-wrap gap-x-5 gap-y-2 items-center justify-center mb-3 text-sm">
+                    <span class="flex items-center gap-2">
+                        <span class="inline-block w-7 h-1 rounded bg-blue-600"></span>
+                        二次関数
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <span class="inline-block w-7 h-1 rounded bg-orange-500"></span>
+                        接線
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <span class="inline-block w-3 h-3 rounded-full bg-green-600"></span>
+                        接点
+                    </span>
+                </div>
+
+                <!-- グラフの表示範囲（ズーム） -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="inputXRange" class="text-sm font-semibold text-slate-700">横方向の表示範囲</label>
+                            <span id="displayXRange" class="text-sm font-bold text-slate-700 value-number">±5</span>
+                        </div>
+                        <input type="range" id="inputXRange" min="2" max="10" step="1" value="5">
+                        <div class="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>拡大（±2）</span><span>全体（±10）</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="inputYRange" class="text-sm font-semibold text-slate-700">縦方向の表示範囲</label>
+                            <span id="displayYRange" class="text-sm font-bold text-slate-700 value-number">±5</span>
+                        </div>
+                        <input type="range" id="inputYRange" min="2" max="20" step="1" value="5">
+                        <div class="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>拡大（±2）</span><span>全体（±20）</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-grid rounded-xl border-2 border-slate-300 p-2 relative shadow-inner h-[420px] sm:h-[520px]">
+                    <canvas id="graphCanvas" aria-label="二次関数と接線のグラフ"></canvas>
+                </div>
+
+                <div class="mt-3 p-3 bg-slate-50 rounded-lg text-sm text-slate-600">
+                    <p class="font-semibold mb-1">グラフの見方</p>
+                    <p>青い放物線上の緑色の点が接点です。オレンジ色の直線が、その点における接線です。接点を動かして、接線の傾きがどのように変わるか観察してみましょう。</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- 数学的な説明 -->
+        <section class="border-t border-slate-200 bg-slate-50 p-5 sm:p-6">
+            <h2 class="font-bold text-slate-800 text-lg mb-3">接線の求め方</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
+                <div class="bg-white rounded-lg border border-slate-200 p-3">
+                    <p class="text-xs text-slate-500 mb-1">① 接点</p>
+                    <p class="font-mono text-lg">(<span class="text-green-700">t</span>, at² + b)</p>
+                </div>
+                <div class="bg-white rounded-lg border border-slate-200 p-3">
+                    <p class="text-xs text-slate-500 mb-1">② 接線の傾き</p>
+                    <p class="font-mono text-lg">m = 2at</p>
+                </div>
+                <div class="bg-white rounded-lg border border-slate-200 p-3">
+                    <p class="text-xs text-slate-500 mb-1">③ 接線の方程式</p>
+                    <p class="font-mono text-lg">y = 2atx − at² + b</p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-3">
+                ※ この教材では、二次関数 y = ax² + b の接線を扱います。a = 0 の場合は y = b となり、接線も水平な直線になります。
+            </p>
+        </section>
+
+        <footer class="bg-slate-100 p-4 text-center text-xs text-slate-500 border-t border-slate-200">
+            二次関数と接線メーカー
+        </footer>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // HTML要素を取得
+            const inputA = document.getElementById('inputA');
+            const inputB = document.getElementById('inputB');
+            const inputT = document.getElementById('inputT');
+            const inputXRange = document.getElementById('inputXRange');
+            const inputYRange = document.getElementById('inputYRange');
+
+            const displayXRange = document.getElementById('displayXRange');
+            const displayYRange = document.getElementById('displayYRange');
+
+            const displayA = document.getElementById('displayA');
+            const displayB = document.getElementById('displayB');
+            const displayT = document.getElementById('displayT');
+
+            const equationDisplay = document.getElementById('equationDisplay');
+            const contactDisplay = document.getElementById('contactDisplay');
+            const slopeDisplay = document.getElementById('slopeDisplay');
+            const tangentEquationDisplay = document.getElementById('tangentEquationDisplay');
+
+            const resetBtn = document.getElementById('resetBtn');
+            const ctx = document.getElementById('graphCanvas').getContext('2d');
+
+            let chartInstance = null;
+
+            // 数値を見やすい文字列に整える
+            function formatNumber(value, digits = 1) {
+                const rounded = Number(value.toFixed(digits));
+                return Object.is(rounded, -0) ? '0' : String(rounded);
+            }
+
+            // 二次関数のグラフデータを生成
+            function generateData(a, b) {
+                const data = [];
+
+                for (let x = -10; x <= 10.000001; x += 0.1) {
+                    const y = a * x * x + b;
+                    data.push({ x: Number(x.toFixed(2)), y: y });
+                }
+
+                return data;
+            }
+
+            // 接線のグラフデータを生成
+            function generateTangentData(a, b, t) {
+                const data = [];
+                const slope = 2 * a * t;
+                const intercept = b - a * t * t;
+
+                for (let x = -10; x <= 10.000001; x += 0.5) {
+                    const y = slope * x + intercept;
+                    data.push({ x: Number(x.toFixed(2)), y: y });
+                }
+
+                return data;
+            }
+
+            // 二次関数の式を表示用に整える
+            function formatQuadraticEquation(a, b) {
+                let result = 'y = ';
+
+                if (a === 0) {
+                    result += '0';
+                } else if (a === 1) {
+                    result += 'x²';
+                } else if (a === -1) {
+                    result += '-x²';
+                } else {
+                    result += `${formatNumber(a)}x²`;
+                }
+
+                if (b > 0) {
+                    result += ` + ${formatNumber(b, 0)}`;
+                } else if (b < 0) {
+                    result += ` - ${formatNumber(Math.abs(b), 0)}`;
+                }
+
+                return result;
+            }
+
+            // 接線の式を表示用に整える
+            function formatTangentEquation(slope, intercept) {
+                let result = 'y = ';
+
+                if (slope === 0) {
+                    result += formatNumber(intercept);
+                    return result;
+                }
+
+                if (slope === 1) {
+                    result += 'x';
+                } else if (slope === -1) {
+                    result += '-x';
+                } else {
+                    result += `${formatNumber(slope)}x`;
+                }
+
+                if (intercept > 0) {
+                    result += ` + ${formatNumber(intercept)}`;
+                } else if (intercept < 0) {
+                    result += ` - ${formatNumber(Math.abs(intercept))}`;
+                }
+
+                return result;
+            }
+
+            // グラフと各種表示をまとめて更新
+            function drawGraph() {
+                const a = parseFloat(inputA.value);
+                const b = parseFloat(inputB.value);
+                const t = parseFloat(inputT.value);
+                const xRange = parseFloat(inputXRange.value);
+                const yRange = parseFloat(inputYRange.value);
+
+                // 接点の座標・接線の傾き・切片
+                const contactY = a * t * t + b;
+                const slope = 2 * a * t;
+                const intercept = b - a * t * t;
+
+                // 数値・数式の表示を更新
+                displayA.textContent = formatNumber(a);
+                displayB.textContent = formatNumber(b, 0);
+                displayT.textContent = formatNumber(t);
+                displayXRange.textContent = `±${formatNumber(xRange, 0)}`;
+                displayYRange.textContent = `±${formatNumber(yRange, 0)}`;
+
+                equationDisplay.textContent = formatQuadraticEquation(a, b);
+                contactDisplay.textContent =
+                    `(${formatNumber(t)}, ${formatNumber(contactY)})`;
+                slopeDisplay.textContent = formatNumber(slope);
+                tangentEquationDisplay.textContent =
+                    formatTangentEquation(slope, intercept);
+
+                // グラフ用データを生成
+                const graphData = generateData(a, b);
+                const tangentData = generateTangentData(a, b, t);
+
+                // 既存のグラフがあれば破棄
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+
+                // Chart.jsで描画
+                chartInstance = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [
+                            {
+                                label: '二次関数',
+                                data: graphData,
+                                borderColor: '#2563eb',
+                                backgroundColor: '#2563eb',
+                                borderWidth: 3,
+                                pointRadius: 0,
+                                pointHoverRadius: 0,
+                                showLine: true,
+                                tension: 0
+                            },
+                            {
+                                label: '接線',
+                                data: tangentData,
+                                borderColor: '#f97316',
+                                backgroundColor: '#f97316',
+                                borderWidth: 2.5,
+                                pointRadius: 0,
+                                pointHoverRadius: 0,
+                                showLine: true,
+                                tension: 0
+                            },
+                            {
+                                label: '接点',
+                                data: [{ x: t, y: contactY }],
+                                borderColor: '#15803d',
+                                backgroundColor: '#16a34a',
+                                pointRadius: 7,
+                                pointHoverRadius: 9,
+                                pointBorderWidth: 2,
+                                pointBorderColor: '#ffffff',
+                                showLine: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: {
+                            duration: 0
+                        },
+                        interaction: {
+                            mode: 'nearest',
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const x = context.parsed.x;
+                                        const y = context.parsed.y;
+                                        return `${context.dataset.label}: (x: ${formatNumber(x)}, y: ${formatNumber(y)})`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                position: 'bottom',
+                                min: -xRange,
+                                max: xRange,
+                                title: {
+                                    display: true,
+                                    text: 'x'
+                                },
+                                grid: {
+                                    color: '#cbd5e1',
+                                    lineWidth: function (context) {
+                                        return context.tick.value === 0 ? 2 : 1;
+                                    },
+                                    tickColor: '#94a3b8'
+                                },
+                                border: {
+                                    display: false
+                                },
+                                ticks: {
+                                    stepSize: xRange <= 3 ? 1 : (xRange <= 6 ? 2 : 5),
+                                    color: '#64748b'
+                                }
+                            },
+                            y: {
+                                // 縦方向の表示範囲を狭めると、接線の傾きの変化を拡大して観察できる
+                                min: -yRange,
+                                max: yRange,
+                                title: {
+                                    display: true,
+                                    text: 'y'
+                                },
+                                grid: {
+                                    color: '#cbd5e1',
+                                    lineWidth: function (context) {
+                                        return context.tick.value === 0 ? 2 : 1;
+                                    },
+                                    tickColor: '#94a3b8'
+                                },
+                                border: {
+                                    display: false
+                                },
+                                ticks: {
+                                    stepSize: yRange <= 3 ? 0.5 : (yRange <= 6 ? 1 : (yRange <= 10 ? 2 : 5)),
+                                    color: '#64748b'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // スライダー操作中もリアルタイム更新
+            inputA.addEventListener('input', drawGraph);
+            inputB.addEventListener('input', drawGraph);
+            inputT.addEventListener('input', drawGraph);
+            inputXRange.addEventListener('input', drawGraph);
+            inputYRange.addEventListener('input', drawGraph);
+
+            // 初期値に戻す
+            resetBtn.addEventListener('click', function () {
+                inputA.value = 1;
+                inputB.value = 0;
+                inputT.value = 2;
+                inputXRange.value = 5;
+                inputYRange.value = 5;
+                drawGraph();
+            });
+
+            // 初期グラフを描画
+            drawGraph();
+        });
+    </script>
+</body>
+</html>
